@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>閱心工作室 (雲端同步版)</title>
+    <style>
+        /* CSS Variables: Load dynamically upon initialization */
+        :root {
+            --bg-color: #fff0d1;
+            --primary-brown: #8e735b;
+            --text-black: #333;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-black);
+            font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.3s;
+        }
+        
+        /* Font Awesome for Icons */
+        @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css');
+
+
+        /* 導航欄 */
+        nav {
+            background-color: rgba(255, 255, 255, 0.5);
+            padding: 15px 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .logo-area {
+            cursor: pointer;
+            user-select: none;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        #profile-pic {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--primary-brown);
+        }
+
+        h1 {
+            color: var(--primary-brown);
+            margin: 0;
+            font-size: 2.2rem;
+            line-height: 1.2;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .title-block {
+            text-align: left;
+        }
+
+        .nav-links {
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center; /* 確保所有分頁元素垂直置中對齊 */
+            gap: 20px;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-black);
+            font-weight: bold;
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: border-bottom 0.2s;
+        }
+
+        .nav-links a:hover, .nav-links a.current-page {
+            border-bottom: 2px solid var(--primary-brown);
+        }
+
+        /* 內容區塊 */
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            min-height: 400px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .active {
+            display: block;
+        }
+
+        .service-card {
+            background: #fff;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        
+        /* 讓純文字內容保持換行 */
+        .service-card > div {
+             white-space: pre-wrap; 
+        }
+
+        .service-card h3 {
+            color: var(--primary-brown);
+            margin-top: 0;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .price-list {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0;
+        }
+
+        .price-list li {
+            padding: 10px 0;
+            border-bottom: 1px dashed #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.05rem;
+        }
+        
+        .price-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* 高亮卡片樣式 */
+        .urgent-highlight {
+            border: 2px solid #e74c3c;
+            background-color: #fff6f6;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(231, 76, 60, 0.2);
+        }
+        .urgent-highlight h3, .urgent-highlight .price-list li {
+            color: #c0392b !important;
+            border-bottom-color: #f0c9c9 !important;
+        }
+        
+        /* 社群/媒體連結顯示區塊 */
+        .social-links-display {
+            text-align: center;
+            margin: 30px 0 10px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .social-links-display a {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 15px;
+            background-color: var(--primary-brown);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: background-color 0.2s, transform 0.1s;
+            font-size: 0.95rem;
+        }
+
+        .social-links-display a:hover {
+            background-color: #a88a6d;
+            transform: translateY(-2px);
+        }
+        
+        .media-links-group a {
+            background-color: #34495e; /* 媒體連結使用深色 */
+        }
+        
+        .media-links-group a:hover {
+            background-color: #5d6d7e;
+        }
+
+        .social-links-display i {
+            margin-right: 8px;
+        }
+        
+        /* 服務項目區塊容器 */
+        #service-container, #notes-container, #collaboration-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+        
+        /* 浮動面板共用樣式 */
+        .floating-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.4);
+            z-index: 1000;
+            width: 90%;
+            border-radius: 15px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        /* 管理面板 */
+        #admin-panel {
+            display: none;
+            max-width: 700px;
+        }
+        
+        /* 密碼提示框 */
+        #password-prompt {
+            display: none;
+            max-width: 400px;
+            z-index: 1001;
+        }
+
+        .admin-field {
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+        }
+        
+        .admin-group-title {
+            color: var(--primary-brown);
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .admin-field label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        input[type="text"], input[type="password"], textarea, input[type="color"] {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        
+        textarea {
+            min-height: 100px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+        }
+
+        .admin-button {
+            background: var(--primary-brown);
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            cursor: pointer;
+            margin-top: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        
+        .admin-button:hover {
+            background: #a88a6d;
+        }
+
+        .btn-close {
+            background: #ccc;
+            margin-top: 10px;
+        }
+        
+        .btn-close:hover {
+            background: #b3b3b3;
+        }
+        
+        /* 動態區塊編輯器 */
+        .service-block-editor, .notes-block-editor, .collaboration-block-editor {
+            border: 2px solid #f0f0f0;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            position: relative;
+            /* Added for Drag and Drop */
+            display: flex;
+            flex-direction: column;
+            cursor: grab;
+        }
+        
+        .editor-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px dashed #eee;
+        }
+
+        .service-block-editor .delete-btn, 
+        .notes-block-editor .delete-btn,
+        .collaboration-block-editor .delete-btn {
+            position: static; /* Change from absolute to static within editor-header */
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            margin-left: 10px;
+        }
+        
+        /* 社群/媒體連結編輯列 */
+        .social-link-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+            padding: 10px;
+            border: 1px solid #f0f0f0;
+            border-radius: 8px;
+            /* Added for Drag and Drop */
+            cursor: grab;
+        }
+        
+        .social-link-item input {
+            flex-grow: 1;
+        }
+        
+        .social-link-item .delete-btn-social {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: auto;
+            margin: 0;
+            transition: background 0.2s;
+        }
+        
+        /* Drag and Drop Styles */
+        .drag-handle {
+            cursor: grab;
+            margin-right: 15px;
+            color: #999;
+            font-size: 1.2rem;
+            transition: color 0.2s;
+        }
+
+        .drag-handle:hover {
+            color: var(--primary-brown);
+        }
+
+        .social-link-item .drag-handle {
+            margin-right: 5px;
+        }
+
+        .service-block-editor.dragging, .social-link-item.dragging {
+            opacity: 0.4;
+            border: 2px dashed #8e735b;
+        }
+
+        .drag-placeholder-active {
+            box-shadow: 0 0 0 3px var(--primary-brown) inset;
+            border: 2px dashed var(--primary-brown);
+            background-color: rgba(142, 115, 91, 0.1);
+            border-radius: 8px;
+            margin: 5px 0;
+            transition: all 0.1s;
+        }
+
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* RWD */
+        @media (max-width: 600px) {
+            .logo-area {
+                flex-direction: column;
+                gap: 5px;
+            }
+            .title-block {
+                text-align: center;
+            }
+            .nav-links {
+                flex-wrap: wrap;
+            }
+            /* 移除不需要的下拉選單 RWD */
+            .container {
+                margin: 20px 10px;
+                padding: 15px;
+            }
+            .social-link-item {
+                flex-wrap: wrap;
+                cursor: default; /* Disable grab cursor on mobile due to scrolling conflict */
+            }
+            .social-link-item input {
+                width: calc(50% - 10px);
+            }
+            .social-link-item .delete-btn-social {
+                width: 100%;
+                margin-top: 5px;
+            }
+            .service-block-editor {
+                 cursor: default; /* Disable grab cursor on mobile */
+            }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo-area" onclick="handleLogoClick()">
+        <img id="profile-pic" src="https://placehold.co/100x100/8e735b/ffffff?text=Logo" alt="工作室 Logo">
+        <div class="title-block">
+            <h1 id="display-title">閱心工作室</h1>
+            <div class="subtitle">꒰ 用心拉近彼此的距離 ꒱</div>
+        </div>
+    </div>
+    
+    <div class="nav-links">
+        <a id="nav-about" onclick="showPage('about')">關於我們</a>
+        <a id="nav-service-page" onclick="showPage('service-page')">服務項目</a>
+        <a id="nav-collaboration" onclick="showPage('collaboration')">合作內容</a>
+        <a id="nav-notes" onclick="showPage('notes')">注意事項</a>
+    </div>
+</nav>
+
+<div class="container" id="content-area">
+    
+    <!-- 社群連結顯示區塊 (主要聯繫) -->
+    <div id="social-links-display" class="social-links-display">
+        <!-- Social links will be rendered by JS -->
+    </div>
+
+    <!-- 1. 關於我們 -->
+    <div id="about" class="page active">
+        <h2>1. 關於閱心工作室</h2>
+        <div id="about-content" class="service-card">
+            <!-- Content will be rendered by JS -->
+        </div>
+    </div>
+
+    <!-- 2. 服務項目動態容器 -->
+    <div id="service-page" class="page">
+        <h2>2. 服務項目一覽</h2>
+        <div id="service-container">
+            <!-- Dynamic service blocks will be rendered here by JS -->
+        </div>
+    </div>
+    
+    <!-- 3. 合作內容 (動態區塊容器) -->
+    <div id="collaboration" class="page">
+        <h2>3. 合作內容</h2>
+        <div id="collaboration-container">
+            <!-- Dynamic collaboration blocks and media links will be rendered here by JS -->
+        </div>
+    </div>
+
+    <!-- 4. 注意事項 (動態容器) -->
+    <div id="notes" class="page">
+        <h2>4. 注意事項</h2>
+        <div id="notes-container">
+            <!-- Dynamic notes blocks will be rendered here by JS -->
+        </div>
+    </div>
+</div>
+
+<!-- 隱藏後台管理面板 -->
+<div id="admin-panel" class="floating-panel">
+    <h3>管理後台 (Firestore 雲端同步)</h3>
+    <p style="font-size:0.8rem; color: #888;">變更後請點擊「儲存設定」按鈕更新網頁，資料將即時同步給所有訪客。**請拖曳區塊或連結進行排序。**</p>
+    
+    <div class="admin-group-title">一、基本設定</div>
+    <!-- 基礎設定 -->
+    <div class="admin-field">
+        <label>背景顏色：</label>
+        <input type="color" id="bg-color-picker">
+    </div>
+    <div class="admin-field">
+        <label>工作室名稱：</label>
+        <input type="text" id="edit-title">
+    </div>
+    <div class="admin-field">
+        <label>大頭貼/Logo 網址 (URL)：</label>
+        <input type="text" id="edit-profile-pic" placeholder="貼上圖片網址（例如：PNG, JPG）">
+    </div>
+    
+    <div class="admin-group-title">二、頁面內容編輯 (單一區塊)</div>
+    <!-- 關於我們 -->
+    <div class="admin-field">
+        <label>關於我們 (文字內容)：</label>
+        <textarea id="edit-about" rows="4"></textarea>
+    </div>
+    
+    <div class="admin-group-title">三、合作內容區塊管理 (可拖曳排序)</div>
+    <!-- 合作內容管理 -->
+    <div id="collaboration-blocks-container">
+        <!-- Dynamic collaboration blocks will be inserted here -->
+    </div>
+    <button class="admin-button" style="background:#e67e22; margin-top: 10px;" onclick="addCollaborationBlock()">+ 新增合作區塊</button>
+    
+    <div class="admin-group-title">四、服務項目區塊管理 (可拖曳排序)</div>
+    <!-- 服務項目管理 -->
+    <div id="service-blocks-container">
+        <!-- Dynamic service blocks will be inserted here -->
+    </div>
+    <button class="admin-button" style="background:#2ecc71; margin-top: 10px;" onclick="addServiceBlock()">+ 新增服務區塊</button>
+    
+    <div class="admin-group-title">五、社群連結管理 (主要聯繫方式, 可拖曳排序)</div>
+    <!-- 社群連結管理 -->
+    <div class="admin-field">
+        <label>社群連結：</label>
+        <div id="social-links-container">
+            <!-- Dynamic link inputs will be inserted here -->
+        </div>
+        <button class="admin-button" style="background:#5cb85c; margin-top: 10px;" onclick="addSocialLink()">+ 新增連結</button>
+        <p style="font-size:0.75rem; color: #666; margin-top: 10px;">圖示請填寫 Font Awesome class (e.g., fas fa-comment-dots) 或 Emoji (e.g., 💬)。</p>
+    </div>
+    
+    <div class="admin-group-title">六、網站/媒體連結管理 (YouTube, Podcast 等, 可拖曳排序)</div>
+    <!-- 媒體連結管理 -->
+    <div class="admin-field">
+        <label>網站/媒體連結：</label>
+        <div id="media-links-container">
+            <!-- Dynamic media link inputs will be inserted here -->
+        </div>
+        <button class="admin-button" style="background:#f39c12; margin-top: 10px;" onclick="addMediaLink()">+ 新增媒體連結</button>
+        <p style="font-size:0.75rem; color: #666; margin-top: 10px;">請填寫 Font Awesome class (e.g., fab fa-youtube) 或 Emoji (e.g., 📺)。</p>
+    </div>
+
+    <div class="admin-group-title">七、注意事項區塊管理 (可拖曳排序)</div>
+    <!-- 注意事項管理 -->
+    <div id="notes-blocks-container">
+        <!-- Dynamic notes blocks will be inserted here -->
+    </div>
+    <button class="admin-button" style="background:#2980b9; margin-top: 10px;" onclick="addNotesBlock()">+ 新增注意事項區塊</button>
+
+    
+    <button class="admin-button" onclick="saveSettings()">儲存設定</button>
+    <button class="admin-button btn-close" onclick="closeAdmin()">關閉</button>
+</div>
+
+<!-- 隱藏密碼輸入框 Modal (浮動在最上層) -->
+<div id="password-prompt" class="floating-panel">
+    <h3>管理員登入</h3>
+    <p id="prompt-message" style="color:red; margin-bottom: 10px; text-align: center; font-weight: bold;"></p>
+    <input 
+        type="password" 
+        id="admin-password-input" 
+        placeholder="請輸入密碼"
+        onkeydown="if(event.key === 'Enter') verifyPassword()"
+    >
+    <button class="admin-button" onclick="verifyPassword()">登入</button>
+    <button class="admin-button btn-close" onclick="closePasswordPrompt()">取消</button>
+</div>
+
+
+<script type="module">
+    // 引入 Firebase 模組
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- Firebase Global References ---
+    let app;
+    let db;
+    let auth;
+    let configRef; // Firestore Document Reference for the main configuration
+    let currentUserId = 'anonymous'; // For debugging/logging
+    
+    // 預設資料結構 (當 Firestore 文件不存在時使用此資料進行初始化)
+    const INITIAL_DATA = {
+        title: "閱心工作室",
+        subtitle: "꒰ 用心拉近彼此的距離 ꒱",
+        bgColor: "#fff0d1",
+        profilePicUrl: "https://placehold.co/100x100/8e735b/ffffff?text=Logo",
+        aboutContent: "歡迎來到閱心工作室，我們相信透過真誠的溝通和溫柔的能量，能更深入地理解彼此，拉近您與毛孩或內在的距離。",
+        
+        collaborationBlocks: [
+            { id: 1, title: "長期駐點合作", content: "適合希望在固定場所（如咖啡廳、文創市集）提供服務的洽談。請提供駐點時間、地點及預期合作模式。" },
+            { id: 2, title: "線上講座與課程", content: "提供線上靈性課程、心靈成長講座等合作，我們可提供客製化內容。請註明平台需求（如 Zoom、Google Meet）。" }
+        ],
+
+        mediaLinks: [
+            { name: "YouTube 頻道", url: "https://www.youtube.com/@yourchannel", icon: "fab fa-youtube" },
+            { name: "Podcast 節目", url: "https://spotify.com/podcast/yourshow", icon: "fas fa-podcast" }
+        ],
+
+        notesBlocks: [
+            { id: 1, title: "預約須知 (必讀)", content: "所有服務皆採預約制，請提前私訊確認檔期。\n請詳閱以下守則：\n1. 溝通需提供清晰照片、姓名、年齡（約略亦可）。\n2. 靈氣療癒前請保持心境平靜，並告知近期狀態。" },
+            { id: 2, title: "付款與退費", content: "所有款項皆採預付制，確認預約後三天內完成轉帳。\n若因不可抗力因素需取消，請提前 24 小時告知，將全額退費。若未告知或當日取消，恕不退費。" }
+        ],
+        
+        socialLinks: [
+            { name: "LINE 預約", url: "https://line.me/ti/p/@yourid", icon: "fas fa-comment-dots" },
+            { name: "Instagram", url: "https://www.instagram.com/your_handle", icon: "fab fa-instagram" },
+        ],
+        
+        serviceBlocks: [
+            { 
+                id: 1, 
+                title: "寵物溝通", 
+                description: "透過心靈感應連結您的毛孩，了解他們的心聲、需求和感受。",
+                priceListText: `
+(一) 在世溝通
+30分鐘 / 一位毛孩 | $900
+60分鐘 / 一位毛孩 | $1600
+
+(二) 離世溝通
+30分鐘 / 一位毛孩 | $1000
+60分鐘 / 一位毛孩 | $1800
+
+[高亮] 急件溝通 (需額外加收)
+3天內完成溝通，需額外加收 | $300/位
+
+(三) 溝通加時
+10分鐘 (最高30分鐘) | $350
+                `.trim()
+            },
+            {
+                id: 2, 
+                title: "靈氣能量", 
+                description: "運用溫和的靈氣能量，協助平衡身心、舒緩壓力、促進自我療癒。",
+                priceListText: `
+(一) 靈氣種類 (無需價格的描述)
+英國天使靈氣
+獨角獸靈氣
+臼井靈氣
+雪白治療系統
+
+(二) 療癒價格
+60分鐘 / 一位人類 | $1500
+60分鐘 / 一位動物 | $1200
+                `.trim()
+            }
+        ]
+    };
+    
+    let currentData = INITIAL_DATA;
+    let clickCount = 0;
+    let clickTimer;
+    const ADMIN_PASSWORD = '1118'; // 預設密碼
+
+    // --- Firebase Initialization and Real-time Loading ---
+    
+    async function initializeFirebaseAndAuth() {
+        // 1. 取得全局變數
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        if (Object.keys(firebaseConfig).length === 0) {
+            console.error("Firebase 配置缺失。無法初始化 Firestore，使用預設資料。");
+            renderPage();
+            return;
+        }
+        
+        // 2. 初始化 App 和服務
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+        setLogLevel('debug'); // 開啟 Firestore Debug 模式
+        
+        // 3. 認證
+        try {
+            await setPersistence(auth, browserSessionPersistence);
+            if (initialAuthToken) {
+                await signInWithCustomToken(auth, initialAuthToken);
+            } else {
+                await signInAnonymously(auth);
+            }
+        } catch (error) {
+            console.error("Firebase 認證失敗:", error);
+        }
+        
+        currentUserId = auth.currentUser?.uid || 'anonymous';
+        console.log("當前用戶 ID:", currentUserId);
+        
+        // 4. 定義配置文檔引用 (使用公共路徑，所有訪客皆可讀取)
+        // Path: /artifacts/{appId}/public/data/studioConfig/configDoc
+        const publicDataPath = `/artifacts/${appId}/public/data/studioConfig`;
+        configRef = doc(db, publicDataPath, 'configDoc');
+        
+        // 5. 設置即時監聽器
+        setupRealtimeListener();
+    }
+    
+    function setupRealtimeListener() {
+        if (!configRef) return;
+        
+        // 使用 onSnapshot 監聽文檔的即時變更
+        onSnapshot(configRef, (docSnap) => {
+            if (docSnap.exists()) {
+                // 資料存在，使用它
+                const storedData = docSnap.data();
+                // 合併資料以確保結構完整性 (例如，新版本加入的欄位)
+                currentData = Object.assign({}, INITIAL_DATA, storedData);
+                console.log("Firestore 即時資料已載入。");
+            } else {
+                // 文檔不存在，使用預設資料並嘗試寫入以初始化
+                console.log("配置文檔未找到。使用預設資料並寫入 Firestore 初始化...");
+                currentData = INITIAL_DATA;
+                try {
+                    // 使用 setDoc 寫入，如果文檔不存在則創建
+                    setDoc(configRef, currentData, { merge: true });
+                    console.log("初始配置已儲存至 Firestore。");
+                } catch (e) {
+                    console.error("儲存初始配置失敗:", e);
+                }
+            }
+            
+            // 無論是載入還是初始化，都重新渲染頁面
+            renderPage();
+        }, (error) => {
+            console.error("Firestore 即時監聽失敗:", error);
+            // 監聽失敗時，使用預設資料
+            currentData = INITIAL_DATA;
+            renderPage();
+        });
+    }
+
+    // --- Core Data Management Functions ---
+
+    // 將純文字價目表轉換為 HTML
+    function parsePriceListTextToHtml(text) {
+        if (!text) return '';
+
+        const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+        let html = '';
+        let currentListHtml = '';
+        let currentParagraphs = '';
+        let inList = false;
+        let isUrgent = lines.some(line => line.includes('[高亮]'));
+
+        const finalizeCurrentList = () => {
+            if (currentListHtml) {
+                html += `<ul class="price-list">${currentListHtml}</ul>`;
+                currentListHtml = '';
+                inList = false;
+            }
+        };
+
+        const finalizeCurrentParagraphs = () => {
+             if (currentParagraphs) {
+                const paragraphs = currentParagraphs.split('---PARAGRAPH---').filter(p => p.length > 0);
+                paragraphs.forEach(p => {
+                    if (p.startsWith('(') && p.endsWith(')')) {
+                        html += `<h3>${p}</h3>`;
+                    } else {
+                        html += `<p style="font-size: 0.95rem; color: #666; margin-bottom: 10px; white-space: pre-wrap;">${p}</p>`;
+                    }
+                });
+                currentParagraphs = '';
+            }
+        };
+
+
+        lines.forEach(line => {
+            const content = line.replace(/\[高亮\]/g, '').trim();
+            if (!content) return; 
+
+            // 1. 處理價格項目 (包含 |)
+            if (content.includes('|')) {
+                finalizeCurrentParagraphs();
+                const [item, price] = content.split('|').map(s => s.trim());
+                currentListHtml += `<li><span>${item}</span> <span>${price}</span></li>`;
+                inList = true;
+            } 
+            // 2. 處理標題或描述 (不包含 |)
+            else {
+                finalizeCurrentList();
+                currentParagraphs += (currentParagraphs ? '---PARAGRAPH---' : '') + content;
+            }
+        });
+
+        // 處理最後剩下的內容
+        finalizeCurrentParagraphs();
+        finalizeCurrentList();
+
+        const cardClass = isUrgent ? 'urgent-highlight' : 'service-card';
+        return `<div class="${cardClass}">${html}</div>`;
+    }
+    
+    // 渲染服務區塊
+    function renderServiceBlocks() {
+        const container = document.getElementById('service-container');
+        container.innerHTML = '';
+        
+        currentData.serviceBlocks.forEach((block, index) => {
+            const blockId = `service-block-${block.id || index}`;
+
+            const blockHtml = `
+                <div id="${blockId}">
+                    <h3>${block.title}</h3>
+                    <p style="font-size: 1rem; color: #555; margin-bottom: 20px; white-space: pre-wrap;">${block.description}</p>
+                    <hr>
+                    ${parsePriceListTextToHtml(block.priceListText)}
+                </div>
+            `;
+            container.innerHTML += blockHtml;
+        });
+    }
+    
+    // 渲染注意事項區塊
+    function renderNotesBlocks() {
+        const container = document.getElementById('notes-container');
+        container.innerHTML = '';
+        
+        currentData.notesBlocks.forEach((block) => {
+            const blockHtml = `
+                <div class="service-card">
+                    <h3>${block.title}</h3>
+                    <div>${block.content}</div>
+                </div>
+            `;
+            container.innerHTML += blockHtml;
+        });
+    }
+    
+    // 渲染合作內容區塊
+    function renderCollaborationBlocks() {
+        const container = document.getElementById('collaboration-container'); 
+        container.innerHTML = '';
+        
+        // 1. 渲染合作區塊
+        currentData.collaborationBlocks.forEach((block) => {
+            const blockHtml = `
+                <div class="service-card">
+                    <h3>${block.title}</h3>
+                    <div>${block.content}</div>
+                </div>
+            `;
+            container.innerHTML += blockHtml;
+        });
+        
+        // 2. 渲染媒體連結 (Media Links)
+        const mediaLinksHtml = currentData.mediaLinks.map(link => {
+            const isFaIcon = link.icon && (link.icon.startsWith('fa-') || link.icon.startsWith('fab') || link.icon.startsWith('fas'));
+            const iconContent = isFaIcon ? `<i class="${link.icon}"></i>` : (link.icon || '🔗');
+            
+            return `
+                <a href="${link.url}" target="_blank" class="media-link">
+                    ${iconContent}<span>${link.name}</span>
+                </a>
+            `;
+        }).join('');
+        
+        if (mediaLinksHtml) {
+            container.innerHTML += `
+                <div style="margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px;">
+                    <h3 style="color: #666; margin-bottom: 20px; text-align: center; border-bottom: none; font-size: 1.5rem;">我們的線上媒體</h3>
+                    <div class="social-links-display media-links-group">
+                        ${mediaLinksHtml}
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+
+    // 渲染社群連結顯示區塊 (主要聯繫)
+    function renderSocialLinksDisplay() {
+        const linksContainer = document.getElementById('social-links-display');
+        linksContainer.innerHTML = '';
+        
+        currentData.socialLinks.forEach(link => {
+            const isFaIcon = link.icon && (link.icon.startsWith('fa-') || link.icon.startsWith('fab') || link.icon.startsWith('fas'));
+            const iconContent = isFaIcon ? `<i class="${link.icon}"></i>` : (link.icon || '📞');
+            
+            const linkElement = document.createElement('a');
+            linkElement.href = link.url;
+            linkElement.target = "_blank";
+            linkElement.innerHTML = `${iconContent}<span>${link.name}</span>`;
+            linksContainer.appendChild(linkElement);
+        });
+    }
+
+    // 2. 渲染整個頁面內容
+    function renderPage() {
+        const data = currentData;
+
+        // 更新 CSS 變數和基本資訊
+        document.documentElement.style.setProperty('--bg-color', data.bgColor);
+        document.getElementById('display-title').innerText = data.title;
+        document.getElementById('profile-pic').src = data.profilePicUrl || "https://placehold.co/100x100/8e735b/ffffff?text=Logo";
+        
+        // 更新關於我們 (單一文字)
+        document.getElementById('about-content').innerText = data.aboutContent;
+
+        // 渲染動態區塊
+        renderSocialLinksDisplay();
+        renderServiceBlocks();
+        renderNotesBlocks();
+        renderCollaborationBlocks(); 
+
+        // 確保至少一個頁面被顯示
+        if (!document.querySelector('.page.active')) {
+            showPage('about');
+        }
+    }
+    
+    // 3. 儲存設定至 Firestore 雲端資料庫
+    async function saveSettings() {
+        if (!configRef) {
+            console.error("Firestore 未初始化。無法儲存設定。");
+            closeAdmin();
+            return;
+        }
+        
+        const newBg = document.getElementById('bg-color-picker').value;
+        const newTitle = document.getElementById('edit-title').value;
+        const newAbout = document.getElementById('edit-about').value;
+        const newProfilePic = document.getElementById('edit-profile-pic').value;
+        
+        // 讀取社群連結
+        const socialLinksContainer = document.getElementById('social-links-container');
+        const newSocialLinks = [];
+        socialLinksContainer.querySelectorAll('.social-link-item').forEach(item => {
+            const nameInput = item.querySelector('input[name="name"]');
+            const urlInput = item.querySelector('input[name="url"]');
+            const iconInput = item.querySelector('input[name="icon"]');
+            
+            if (nameInput.value.trim() && urlInput.value.trim()) {
+                 newSocialLinks.push({
+                    name: nameInput.value.trim(),
+                    url: urlInput.value.trim(),
+                    icon: iconInput ? iconInput.value.trim() : ''
+                });
+            }
+        });
+        
+        // 讀取媒體連結
+        const mediaLinksContainer = document.getElementById('media-links-container');
+        const newMediaLinks = [];
+        mediaLinksContainer.querySelectorAll('.social-link-item').forEach(item => {
+            const nameInput = item.querySelector('input[name="name"]');
+            const urlInput = item.querySelector('input[name="url"]');
+            const iconInput = item.querySelector('input[name="icon"]');
+            
+            if (nameInput.value.trim() && urlInput.value.trim()) {
+                 newMediaLinks.push({
+                    name: nameInput.value.trim(),
+                    url: urlInput.value.trim(),
+                    icon: iconInput ? iconInput.value.trim() : ''
+                });
+            }
+        });
+
+
+        // 讀取服務區塊
+        const serviceBlocksContainer = document.getElementById('service-blocks-container');
+        const newServiceBlocks = [];
+        serviceBlocksContainer.querySelectorAll('.service-block-editor').forEach((block) => {
+            const idInput = block.querySelector('input[name="id"]');
+            const titleInput = block.querySelector('input[name="title"]');
+            const descriptionInput = block.querySelector('textarea[name="description"]');
+            const priceListInput = block.querySelector('textarea[name="priceListText"]');
+            
+            if (titleInput.value.trim()) {
+                 newServiceBlocks.push({
+                    id: parseInt(idInput.value.trim()) || 0,
+                    title: titleInput.value.trim(),
+                    description: descriptionInput.value.trim(),
+                    priceListText: priceListInput.value.trim()
+                });
+            }
+        });
+        
+        // 讀取合作內容區塊
+        const collaborationBlocksContainer = document.getElementById('collaboration-blocks-container');
+        const newCollaborationBlocks = [];
+        collaborationBlocksContainer.querySelectorAll('.collaboration-block-editor').forEach((block) => {
+            const idInput = block.querySelector('input[name="id"]');
+            const titleInput = block.querySelector('input[name="title"]');
+            const contentInput = block.querySelector('textarea[name="content"]');
+            
+            if (titleInput.value.trim() && contentInput.value.trim()) {
+                 newCollaborationBlocks.push({
+                    id: parseInt(idInput.value.trim()) || 0,
+                    title: titleInput.value.trim(),
+                    content: contentInput.value.trim(),
+                });
+            }
+        });
+        
+        // 讀取注意事項區塊
+        const notesBlocksContainer = document.getElementById('notes-blocks-container');
+        const newNotesBlocks = [];
+        notesBlocksContainer.querySelectorAll('.notes-block-editor').forEach((block) => {
+            const idInput = block.querySelector('input[name="id"]');
+            const titleInput = block.querySelector('input[name="title"]');
+            const contentInput = block.querySelector('textarea[name="content"]');
+            
+            if (titleInput.value.trim() && contentInput.value.trim()) {
+                 newNotesBlocks.push({
+                    id: parseInt(idInput.value.trim()) || 0,
+                    title: titleInput.value.trim(),
+                    content: contentInput.value.trim(),
+                });
+            }
+        });
+
+        // 構建要儲存的完整資料物件
+        const dataToSave = {
+            bgColor: newBg,
+            title: newTitle,
+            aboutContent: newAbout,
+            profilePicUrl: newProfilePic,
+            socialLinks: newSocialLinks,
+            mediaLinks: newMediaLinks,
+            serviceBlocks: newServiceBlocks,
+            notesBlocks: newNotesBlocks,
+            collaborationBlocks: newCollaborationBlocks,
+        };
+        
+        try {
+            // 使用 setDoc 儲存，將會覆蓋整個配置文檔
+            await setDoc(configRef, dataToSave); 
+            console.log('設定已儲存至 Firestore！');
+            // onSnapshot 會自動觸發 renderPage()
+            closeAdmin(); 
+        } catch (e) {
+            console.error('儲存設定至 Firestore 失敗:', e);
+            // 這裡可以考慮給用戶一個介面提示儲存失敗
+        }
+    }
+    
+    // --- Drag and Drop Logic ---
+    let draggedIndex = null;
+    let currentDraggedContainerId = null;
+
+    function getRenderFn(fnName) {
+        return window[fnName];
+    }
+    
+    // 通用 D&D 事件處理
+    function handleDragStart(e) {
+        const target = e.target.closest('[draggable="true"]');
+        if (!target) return;
+        
+        draggedIndex = parseInt(target.getAttribute('data-index'));
+        currentDraggedContainerId = target.parentElement.id;
+
+        e.dataTransfer.effectAllowed = 'move';
+        setTimeout(() => {
+            target.classList.add('dragging');
+        }, 0);
+        
+        e.dataTransfer.setData('text/plain', draggedIndex); 
+    }
+
+    function handleDragOver(e) {
+        e.preventDefault(); 
+        const container = document.getElementById(currentDraggedContainerId);
+        if (!container || e.currentTarget.id !== currentDraggedContainerId) return;
+
+        const target = e.target.closest('[draggable="true"]');
+        
+        container.querySelectorAll('.drag-placeholder-active').forEach(p => p.remove());
+
+        if (!target || target.classList.contains('dragging')) return;
+
+        const rect = target.getBoundingClientRect();
+        const isAfter = (e.clientY - rect.top) > (rect.height / 2);
+
+        const placeholder = document.createElement('div');
+        placeholder.classList.add('drag-placeholder-active');
+        placeholder.style.height = target.offsetHeight + 'px';
+        
+        if (isAfter) {
+            target.after(placeholder);
+        } else {
+            target.before(placeholder);
+        }
+    }
+
+    function handleDrop(e, dataArrayKey, renderFnName) {
+        e.preventDefault();
+        
+        document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+        document.querySelectorAll('.drag-placeholder-active').forEach(p => p.remove());
+
+        const container = document.getElementById(currentDraggedContainerId);
+        if (!container || e.currentTarget.id !== currentDraggedContainerId) return;
+
+        const target = e.target.closest('[draggable="true"]');
+        if (!target) return; 
+
+        const dropIndex = parseInt(target.getAttribute('data-index'));
+        const isAfter = (e.clientY - target.getBoundingClientRect().top) > (target.offsetHeight / 2);
+        
+        if (draggedIndex === null || draggedIndex === dropIndex) return;
+
+        // 1. Array manipulation (直接修改 currentData，因為 onSnapshot 會自動處理頁面渲染)
+        const arr = currentData[dataArrayKey];
+        const itemToMove = arr[draggedIndex];
+        arr.splice(draggedIndex, 1);
+        
+        let newIndex = dropIndex;
+        if (draggedIndex < dropIndex) {
+            newIndex = isAfter ? dropIndex : dropIndex - 1;
+        } else {
+            newIndex = isAfter ? dropIndex + 1 : dropIndex;
+        }
+        
+        newIndex = Math.max(0, Math.min(newIndex, arr.length));
+        
+        arr.splice(newIndex, 0, itemToMove);
+
+        // 2. Re-render admin panel section to update indices and order
+        const renderFn = getRenderFn(renderFnName);
+        if (renderFn) {
+            renderFn(); 
+        } else {
+            console.error(`Render function ${renderFnName} not found.`);
+        }
+        
+        draggedIndex = null;
+        currentDraggedContainerId = null;
+    }
+    
+    // 設置 D&D 監聽器
+    function setupDragAndDrop(containerId, dataArrayKey, renderFnName) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        
+        // 確保移除舊的監聽器是針對整個容器
+        container.removeEventListener('dragstart', handleDragStart);
+        container.removeEventListener('dragover', handleDragOver);
+        // 使用通用處理函式
+        container.removeEventListener('drop', (e) => handleDrop(e, dataArrayKey, renderFnName));
+
+        // 新增監聽器
+        container.addEventListener('dragstart', handleDragStart);
+        container.addEventListener('dragover', handleDragOver);
+        container.addEventListener('drop', (e) => handleDrop(e, dataArrayKey, renderFnName));
+    }
+
+
+    // --- UI Logic Functions ---
+
+    // 分頁與滾動功能
+    function showPage(pageId) {
+        const pages = document.querySelectorAll('.page');
+        pages.forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        
+        const navLinks = document.querySelectorAll('.nav-links a');
+        navLinks.forEach(a => a.classList.remove('current-page'));
+        
+        const activeLink = document.querySelector(`#nav-${pageId}`);
+        if(activeLink) activeLink.classList.add('current-page');
+
+        window.scrollTo(0,0);
+    }
+    
+    function scrollToElement(elementId) {
+        setTimeout(() => {
+            const element = document.getElementById(elementId);
+            if (element) {
+                const navHeight = document.querySelector('nav').offsetHeight;
+                const elementPosition = element.getBoundingClientRect().top + window.scrollY;
+                window.scrollTo({
+                    top: elementPosition - navHeight - 10,
+                    behavior: 'smooth'
+                });
+            }
+        }, 50); 
+    }
+    
+    // 點擊 Logo 開啟後台
+    function handleLogoClick() {
+        if (document.getElementById('admin-panel').style.display === 'block' || 
+            document.getElementById('password-prompt').style.display === 'block') {
+            return;
+        }
+        
+        clickCount++;
+        clearTimeout(clickTimer);
+        
+        if (clickCount === 5) {
+            document.getElementById('password-prompt').style.display = 'block';
+            document.getElementById('admin-password-input').value = '';
+            document.getElementById('prompt-message').innerText = '';
+            clickCount = 0;
+        }
+
+        clickTimer = setTimeout(() => {
+            clickCount = 0;
+        }, 2000); 
+    }
+    
+    // 密碼驗證
+    function verifyPassword() {
+        const input = document.getElementById('admin-password-input').value;
+        const messageElement = document.getElementById('prompt-message');
+
+        if (input === ADMIN_PASSWORD) {
+            messageElement.innerText = '';
+            document.getElementById('password-prompt').style.display = 'none';
+            
+            populateAdminPanel();
+            document.getElementById('admin-panel').style.display = 'block';
+        } else {
+            messageElement.innerText = '密碼錯誤，請重新輸入。';
+            document.getElementById('admin-password-input').value = '';
+        }
+    }
+    
+    // 關閉密碼輸入框
+    function closePasswordPrompt() {
+        document.getElementById('password-prompt').style.display = 'none';
+        document.getElementById('admin-password-input').value = '';
+        document.getElementById('prompt-message').innerText = '';
+        clickCount = 0;
+    }
+
+    // 關閉後台
+    function closeAdmin() {
+        document.getElementById('admin-panel').style.display = 'none';
+        closePasswordPrompt(); 
+    }
+
+
+    // --- 後台管理功能 (CRUD for UI) ---
+
+    // 渲染社群/媒體連結編輯列表
+    function renderAdminLinks(containerId, linksArray, deleteFnName, dataArrayKey, renderFnName) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+        
+        linksArray.forEach((link, index) => {
+            const item = document.createElement('div');
+            item.className = 'social-link-item';
+            item.setAttribute('draggable', 'true');
+            item.setAttribute('data-index', index);
+            const isFaIcon = link.icon && (link.icon.startsWith('fa-') || link.icon.startsWith('fab') || link.icon.startsWith('fas'));
+            const dragIcon = isFaIcon ? link.icon : 'fas fa-arrows-alt-v';
+            item.innerHTML = `
+                <i class="fas fa-arrows-alt-v drag-handle" style="margin-right:5px;"></i>
+                <input type="text" name="name" placeholder="名稱 (e.g., LINE)" value="${link.name}" style="width: 25%;">
+                <input type="text" name="url" placeholder="連結 URL (e.g., https://...)" value="${link.url}" style="width: 45%;">
+                <input type="text" name="icon" placeholder="圖示 (e.g., fas fa-line)" value="${link.icon || ''}" style="width: 20%;">
+                <button class="delete-btn-social" onclick="${deleteFnName}(${index})">刪除</button>
+            `;
+            container.appendChild(item);
+        });
+        
+        setupDragAndDrop(containerId, dataArrayKey, renderFnName);
+    }
+
+    // 主要社群連結
+    function renderAdminSocialLinks() { 
+        renderAdminLinks('social-links-container', currentData.socialLinks, 'deleteSocialLink', 'socialLinks', 'renderAdminSocialLinks'); 
+    }
+    function addSocialLink() { 
+        currentData.socialLinks.push({ name: '新聯繫方式', url: 'https://', icon: '' }); 
+        renderAdminSocialLinks(); 
+    }
+    function deleteSocialLink(index) {
+        if (confirm('確定要刪除此主要聯繫連結嗎？')) {
+            currentData.socialLinks.splice(index, 1);
+            renderAdminSocialLinks();
+        }
+    }
+    
+    // 網站/媒體連結
+    function renderAdminMediaLinks() { 
+        renderAdminLinks('media-links-container', currentData.mediaLinks, 'deleteMediaLink', 'mediaLinks', 'renderAdminMediaLinks'); 
+    }
+    function addMediaLink() { 
+        currentData.mediaLinks.push({ name: '新媒體', url: 'https://', icon: '' }); 
+        renderAdminMediaLinks(); 
+    }
+    function deleteMediaLink(index) {
+        if (confirm('確定要刪除此媒體連結嗎？')) {
+            currentData.mediaLinks.splice(index, 1);
+            renderAdminMediaLinks();
+        }
+    }
+
+
+    // 渲染服務區塊編輯器
+    function renderAdminServiceBlocks() {
+        const container = document.getElementById('service-blocks-container');
+        container.innerHTML = '';
+
+        currentData.serviceBlocks.forEach((block, index) => {
+            const item = document.createElement('div');
+            item.className = 'service-block-editor';
+            item.setAttribute('draggable', 'true');
+            item.setAttribute('data-index', index);
+            item.innerHTML = `
+                <div class="editor-header">
+                    <div style="display:flex; align-items:center;">
+                        <i class="fas fa-arrows-alt-v drag-handle"></i>
+                        <span style="font-weight: bold;">服務區塊 #${index + 1}: ${block.title}</span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteServiceBlock(${index})">刪除</button>
+                </div>
+                <input type="hidden" name="id" value="${block.id || index}">
+                <label>區塊標題：</label>
+                <input type="text" name="title" placeholder="例如：寵物溝通" value="${block.title}">
+                
+                <label style="margin-top: 10px;">區塊描述：</label>
+                <textarea name="description" rows="3" placeholder="例如：此區塊介紹寵物溝通的服務內容。">${block.description}</textarea>
+                
+                <label style="margin-top: 10px;">價目表 (純文字格式)：</label>
+                <p style="font-size:0.7rem; color: #8e735b;">請使用「服務名稱 | 價格」格式，空行分隔區塊。急件請加入 [高亮] 標籤。</p>
+                <textarea name="priceListText" rows="10" placeholder="範例：\n[標題範例]\n30分鐘 / 一位毛孩 | $900\n\n[高亮] 急件服務加價\n三天內完成 | $300">${block.priceListText}</textarea>
+            `;
+            container.appendChild(item);
+        });
+        
+        setupDragAndDrop('service-blocks-container', 'serviceBlocks', 'renderAdminServiceBlocks');
+    }
+
+    // 新增服務區塊
+    function addServiceBlock() {
+        const newId = currentData.serviceBlocks.length > 0 
+            ? Math.max(...currentData.serviceBlocks.map(b => b.id || 0)) + 1 
+            : 1;
+        
+        currentData.serviceBlocks.push({ 
+            id: newId, 
+            title: "新服務區塊", 
+            description: "請填寫此服務的簡介。",
+            priceListText: "項目名稱 | 價格範例"
+        });
+        renderAdminServiceBlocks();
+    }
+    
+    // 刪除服務區塊
+    function deleteServiceBlock(index) {
+        if (confirm(`確定要刪除「${currentData.serviceBlocks[index].title}」此服務區塊嗎？`)) {
+            currentData.serviceBlocks.splice(index, 1);
+            renderAdminServiceBlocks();
+        }
+    }
+    
+    // 渲染合作內容區塊編輯器
+    function renderAdminCollaborationBlocks() {
+        const container = document.getElementById('collaboration-blocks-container');
+        container.innerHTML = '';
+
+        currentData.collaborationBlocks.forEach((block, index) => {
+            const item = document.createElement('div');
+            item.className = 'collaboration-block-editor service-block-editor';
+            item.setAttribute('draggable', 'true');
+            item.setAttribute('data-index', index);
+            item.innerHTML = `
+                <div class="editor-header">
+                    <div style="display:flex; align-items:center;">
+                        <i class="fas fa-arrows-alt-v drag-handle"></i>
+                        <span style="font-weight: bold;">合作區塊 #${index + 1}: ${block.title}</span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteCollaborationBlock(${index})">刪除</button>
+                </div>
+                <input type="hidden" name="id" value="${block.id || index}">
+                <label>區塊標題：</label>
+                <input type="text" name="title" placeholder="例如：品牌聯名合作" value="${block.title}">
+                
+                <label style="margin-top: 10px;">內容：</label>
+                <textarea name="content" rows="6" placeholder="請填寫此合作內容的詳細說明">${block.content}</textarea>
+            `;
+            container.appendChild(item);
+        });
+        
+        setupDragAndDrop('collaboration-blocks-container', 'collaborationBlocks', 'renderAdminCollaborationBlocks');
+    }
+
+    // 新增合作內容區塊
+    function addCollaborationBlock() {
+        const newId = currentData.collaborationBlocks.length > 0 
+            ? Math.max(...currentData.collaborationBlocks.map(b => b.id || 0)) + 1 
+            : 1;
+        
+        currentData.collaborationBlocks.push({ 
+            id: newId, 
+            title: "新合作區塊", 
+            content: "請在此填寫新的合作項目說明。"
+        });
+        renderAdminCollaborationBlocks();
+    }
+
+    // 刪除合作內容區塊
+    function deleteCollaborationBlock(index) {
+        if (confirm(`確定要刪除「${currentData.collaborationBlocks[index].title}」此合作區塊嗎？`)) {
+            currentData.collaborationBlocks.splice(index, 1);
+            renderAdminCollaborationBlocks();
+        }
+    }
+    
+    // 渲染注意事項區塊編輯器
+    function renderAdminNotesBlocks() {
+        const container = document.getElementById('notes-blocks-container');
+        container.innerHTML = '';
+
+        currentData.notesBlocks.forEach((block, index) => {
+            const item = document.createElement('div');
+            item.className = 'notes-block-editor service-block-editor';
+            item.setAttribute('draggable', 'true');
+            item.setAttribute('data-index', index);
+            item.innerHTML = `
+                <div class="editor-header">
+                    <div style="display:flex; align-items:center;">
+                        <i class="fas fa-arrows-alt-v drag-handle"></i>
+                        <span style="font-weight: bold;">注意事項區塊 #${index + 1}: ${block.title}</span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteNotesBlock(${index})">刪除</button>
+                </div>
+                <input type="hidden" name="id" value="${block.id || index}">
+                <label>區塊標題：</label>
+                <input type="text" name="title" placeholder="例如：付款方式" value="${block.title}">
+                
+                <label style="margin-top: 10px;">內容：</label>
+                <textarea name="content" rows="6" placeholder="請填寫此注意事項的詳細內容">${block.content}</textarea>
+            `;
+            container.appendChild(item);
+        });
+        
+        setupDragAndDrop('notes-blocks-container', 'notesBlocks', 'renderAdminNotesBlocks');
+    }
+
+    // 新增注意事項區塊
+    function addNotesBlock() {
+        const newId = currentData.notesBlocks.length > 0 
+            ? Math.max(...currentData.notesBlocks.map(b => b.id || 0)) + 1 
+            : 1;
+        
+        currentData.notesBlocks.push({ 
+            id: newId, 
+            title: "新注意事項區塊", 
+            content: "請在此填寫新的注意事項內容。\n例如：請假或改期需提前告知。"
+        });
+        renderAdminNotesBlocks();
+    }
+
+    // 刪除注意事項區塊
+    function deleteNotesBlock(index) {
+        if (confirm(`確定要刪除「${currentData.notesBlocks[index].title}」此注意事項區塊嗎？`)) {
+            currentData.notesBlocks.splice(index, 1);
+            renderAdminNotesBlocks();
+        }
+    }
+    
+    // 讓動態函式可以在全局訪問
+    window.verifyPassword = verifyPassword;
+    window.closePasswordPrompt = closePasswordPrompt;
+    window.addSocialLink = addSocialLink;
+    window.deleteSocialLink = deleteSocialLink;
+    window.addMediaLink = addMediaLink; 
+    window.deleteMediaLink = deleteMediaLink; 
+    window.addServiceBlock = addServiceBlock;
+    window.deleteServiceBlock = deleteServiceBlock;
+    window.addCollaborationBlock = addCollaborationBlock; 
+    window.deleteCollaborationBlock = deleteCollaborationBlock; 
+    window.addNotesBlock = addNotesBlock;
+    window.deleteNotesBlock = deleteNotesBlock;
+    window.showPage = showPage;
+    window.closeAdmin = closeAdmin;
+    window.handleLogoClick = handleLogoClick;
+    window.saveSettings = saveSettings;
+
+    // 載入資料到後台輸入框
+    function populateAdminPanel() {
+        const data = currentData;
+        
+        document.getElementById('bg-color-picker').value = data.bgColor;
+        document.getElementById('edit-title').value = data.title;
+        document.getElementById('edit-about').value = data.aboutContent;
+        document.getElementById('edit-profile-pic').value = data.profilePicUrl;
+        
+        // 載入區塊管理 (會自動調用 setupDragAndDrop)
+        renderAdminSocialLinks();
+        renderAdminMediaLinks(); 
+        renderAdminServiceBlocks();
+        renderAdminCollaborationBlocks(); 
+        renderAdminNotesBlocks();
+    }
+
+    // 初始化 Firebase 和渲染
+    window.onload = function() {
+        initializeFirebaseAndAuth();
+    };
+
+    window.scrollToElement = scrollToElement; // 讓它可以被訪問
+</script>
+
+</body>
+</html>
